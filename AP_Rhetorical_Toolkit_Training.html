@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Rhetorical Toolkit - Training</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        .animate-slide-in { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .celebrate { animation: celebrate 0.6s ease-in-out; }
+        @keyframes celebrate { 0%, 100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.1) rotate(-5deg); } 75% { transform: scale(1.1) rotate(5deg); } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const TERMS_DATA = [
+            { id: 'anaphora', term: 'Anaphora', group: 1, definition: 'Repetition of the same word or phrase at the beginning of successive clauses or sentences.', example: '"We shall fight on the beaches, we shall fight on the landing grounds..." (Churchill)', effect: 'Creates rhythm and builds emotional power.', nearMiss: 'Parallelism repeats structure, not exact words.', 
+              gapFillExample: '"Now is the time to make real the promises of democracy. Now is the time to rise from the dark valley. Now is the time to lift our nation." (MLK)',
+              checklist: ['1. Are the same words repeated at the start of each phrase?', 'Yes — "Now is the time" repeats three times.', '2. Does this create a rhythmic pattern?', 'Yes — each repetition builds momentum.', '3. Is this just parallel structure or exact word repetition?', 'Exact words — "Now is the time" is identical each time.'] },
+            { id: 'parallelism', term: 'Parallelism', group: 1, definition: 'Using the same grammatical structure in a series of words, phrases, or clauses.', example: '"She likes reading, writing, and coding."', effect: 'Creates balance and makes ideas memorable.', nearMiss: 'Anaphora repeats exact opening words.',
+              gapFillExample: '"To think clearly, to speak boldly, to act decisively — these are the marks of leadership."',
+              checklist: ['1. Do the phrases follow the same grammatical pattern?', 'Yes — "to [verb] [adverb]" repeats three times.', '2. Are the exact same words repeated at the start?', 'No — different verbs (think, speak, act).', '3. Does the structure create balance?', 'Yes — each phrase mirrors the others grammatically.'] },
+            { id: 'alliteration', term: 'Alliteration', group: 1, definition: 'Repetition of the same consonant sound at the beginning of closely connected words.', example: '"Peter Piper picked a peck of pickled peppers."', effect: 'Creates rhythm and memorability.', nearMiss: null,
+              gapFillExample: '"The soft, sweet sound of singing soothed the crowd."',
+              checklist: ['1. Do multiple words start with the same consonant sound?', 'Yes — soft, sweet, sound, singing, soothed all start with "s."', '2. Are these words close together?', 'Yes — within one sentence.', '3. Does this create a noticeable sound pattern?', 'Yes — the repeated "s" creates a flowing rhythm.'] },
+            { id: 'asyndeton', term: 'Asyndeton', group: 1, definition: 'Leaving out conjunctions between words, phrases, or clauses.', example: '"I came, I saw, I conquered." (Caesar)', effect: 'Speeds up pace and creates urgency.', nearMiss: 'Polysyndeton adds conjunctions instead.',
+              gapFillExample: '"He ran, he jumped, he fell, he rose."',
+              checklist: ['1. Are there multiple items in a list or series?', 'Yes — four actions.', '2. Are conjunctions missing between them?', 'Yes — no "and" or "or" connecting them.', '3. Does this speed up the pace?', 'Yes — creates rapid, urgent movement.'] },
+            { id: 'polysyndeton', term: 'Polysyndeton', group: 1, definition: 'Using several conjunctions in close succession where some could be left out.', example: '"We lived and laughed and loved and left."', effect: 'Slows pace and emphasizes each item.', nearMiss: 'Asyndeton removes conjunctions instead.',
+              gapFillExample: '"The rain fell and the wind howled and the trees bent and the power failed."',
+              checklist: ['1. Are conjunctions repeated between items?', 'Yes — "and" appears multiple times.', '2. Could some be left out?', 'Yes — we could say "fell, howled, bent."', '3. Does this slow down the pace?', 'Yes — each "and" makes us pause and emphasize.'] },
+
+            { id: 'antithesis', term: 'Antithesis', group: 2, definition: 'Placing contrasting ideas side-by-side in parallel structure within the same sentence.', example: '"It was the best of times, it was the worst of times." (Dickens)', effect: 'Highlights differences and creates sharp contrast.', nearMiss: 'Juxtaposition doesn\'t need parallel structure.',
+              gapFillExample: '"Give me liberty, or give me death." (Patrick Henry)',
+              checklist: ['1. Are there two contrasting ideas?', 'Yes — liberty vs death.', '2. Are they in the same sentence with parallel structure?', 'Yes — "give me [X]" repeated.', '3. Does the structure emphasize the contrast?', 'Yes — the balance makes the opposition sharper.'] },
+            { id: 'chiasmus', term: 'Chiasmus', group: 2, definition: 'Reversing the order in the second part (A-B / B-A structure).', example: '"Ask not what your country can do for you — ask what you can do for your country." (Kennedy)', effect: 'Makes phrases memorable through reversal.', nearMiss: 'Antithesis contrasts without reversing order.',
+              gapFillExample: '"When the going gets tough, the tough get going."',
+              checklist: ['1. Does the second part reverse the first?', 'Yes — "going/tough" becomes "tough/going."', '2. Is there an A-B / B-A pattern?', 'Yes — going-tough / tough-going.', '3. Does the reversal create memorable impact?', 'Yes — the flip makes it catchy.'] },
+            { id: 'juxtaposition', term: 'Juxtaposition', group: 2, definition: 'Placing two contrasting ideas, images, or characters directly beside each other.', example: '"The penthouse overlooked the tent city below."', effect: 'Highlights differences and can create irony.', nearMiss: 'Antithesis requires parallel structure.',
+              gapFillExample: '"In the gleaming hospital lobby, a homeless man slept on a cardboard mat."',
+              checklist: ['1. Are two contrasting things placed near each other?', 'Yes — gleaming hospital vs homeless man.', '2. Is there parallel grammatical structure?', 'No — just proximity, not structural balance.', '3. Does the contrast create meaning?', 'Yes — highlights inequality and irony.'] },
+            { id: 'oxymoron', term: 'Oxymoron', group: 2, definition: 'Two contradictory words placed together in a single phrase.', example: '"Deafening silence"; "bittersweet."', effect: 'Creates tension and compressed meaning.', nearMiss: 'Paradox is a full statement, not two words.',
+              gapFillExample: '"The news was a cruel kindness."',
+              checklist: ['1. Are there just two words together?', 'Yes — "cruel kindness."', '2. Do they contradict each other?', 'Yes — cruel and kindness are opposites.', '3. Are they in a single compact phrase?', 'Yes — right next to each other.'] },
+            { id: 'paradox', term: 'Paradox', group: 2, definition: 'A statement that seems self-contradictory but contains deeper truth.', example: '"The child is father of the man." (Wordsworth)', effect: 'Forces readers to think about hidden meaning.', nearMiss: 'Oxymoron is just two words.',
+              gapFillExample: '"Less is more."',
+              checklist: ['1. Is this a full statement, not just two words?', 'Yes — a complete claim.', '2. Does it seem contradictory at first?', 'Yes — how can less be more?', '3. Does it reveal a deeper truth when you think about it?', 'Yes — simplicity is often more powerful than complexity.'] },
+            { id: 'irony', term: 'Irony', group: 2, definition: 'A gap between what is stated and what is meant, or between expectation and outcome.', example: '"What a lovely day" said during a rainstorm.', effect: 'Creates multiple layers of meaning.', nearMiss: 'Sarcasm is harsh irony meant to mock.',
+              gapFillExample: 'A fire station burns down.',
+              checklist: ['1. Is there a gap between expectation and reality?', 'Yes — fire stations should prevent fires, not burn.', '2. Is this simply a coincidence or does it carry meaning?', 'It carries meaning — highlights the unexpected.', '3. Is it harsh or mocking?', 'No — it\'s situational irony, not sarcasm.'] },
+
+            { id: 'hyperbole', term: 'Hyperbole', group: 3, definition: 'Deliberate exaggeration for emphasis, not meant literally.', example: '"I\'ve told you a million times."', effect: 'Emphasizes strong feelings or importance.', nearMiss: 'Litotes is deliberate understatement instead.',
+              gapFillExample: '"I could sleep for a year."',
+              checklist: ['1. Is this an obvious exaggeration?', 'Yes — no one sleeps for a year.', '2. Is it meant literally?', 'No — it emphasizes extreme tiredness.', '3. Does it strengthen the feeling being expressed?', 'Yes — "very tired" wouldn\'t be as strong.'] },
+            { id: 'litotes', term: 'Litotes', group: 3, definition: 'Understatement by negating the opposite.', example: '"Not bad" for something excellent; "He is no fool."', effect: 'Creates irony or modest emphasis.', nearMiss: 'Hyperbole exaggerates instead.',
+              gapFillExample: '"It was no small achievement."',
+              checklist: ['1. Is the phrase using a negative?', 'Yes — "no small."', '2. Is the negative softening or understating a positive idea?', 'Yes — instead of "great achievement," it says "no small achievement."', '3. Does the writer seem to be emphasizing by understating?', 'Yes — the restraint actually strengthens the praise.'] },
+            { id: 'sarcasm', term: 'Sarcasm', group: 3, definition: 'Sharp, cutting verbal irony using opposite words, typically to mock.', example: '"Oh, brilliant plan — sure that\'ll work fine."', effect: 'Conveys contempt or criticism.', nearMiss: 'Irony doesn\'t have to be harsh.',
+              gapFillExample: '"Well, that went perfectly," she said after the disaster.',
+              checklist: ['1. Does the speaker say the opposite of what they mean?', 'Yes — it didn\'t go perfectly at all.', '2. Is the tone harsh or mocking?', 'Yes — meant to criticize.', '3. Is this meant to wound or ridicule?', 'Yes — sarcasm is always cutting.'] },
+            { id: 'euphemism', term: 'Euphemism', group: 3, definition: 'A mild expression used instead of a harsh or direct one.', example: '"Passed away" instead of "died."', effect: 'Softens harsh realities.', nearMiss: null,
+              gapFillExample: '"The company is downsizing" instead of "firing people."',
+              checklist: ['1. Is a softer word being used?', 'Yes — "downsizing" sounds gentler.', '2. Does it refer to something unpleasant or harsh?', 'Yes — losing your job.', '3. Is it meant to make it sound less harsh?', 'Yes — softens the reality.'] },
+            { id: 'personification', term: 'Personification', group: 3, definition: 'Giving human qualities, emotions, or actions to non-human things.', example: '"The wind whispered through the trees."', effect: 'Creates emotional connection.', nearMiss: null,
+              gapFillExample: '"The sun smiled down on the beach."',
+              checklist: ['1. Is a non-human thing being described?', 'Yes — the sun.', '2. Is it given human qualities or actions?', 'Yes — "smiled" is a human action.', '3. Does this create a vivid image?', 'Yes — makes the sun feel warm and friendly.'] },
+
+            { id: 'synecdoche', term: 'Synecdoche', group: 4, definition: 'Using a part to represent the whole, or whole to represent a part.', example: '"All hands on deck" — hands represent sailors.', effect: 'Compresses meaning and highlights what matters.', nearMiss: 'Metonymy uses association, not literal parts.',
+              gapFillExample: '"Nice wheels!" (referring to someone\'s car)',
+              checklist: ['1. Is a part being used to represent the whole?', 'Yes — wheels are part of a car.', '2. Is this a literal part of the thing itself?', 'Yes — wheels are physically part of the car.', '3. Does it highlight what matters most?', 'Yes — wheels suggest the car\'s quality.'] },
+            { id: 'metonymy', term: 'Metonymy', group: 4, definition: 'Referring to something by the name of something closely associated with it.', example: '"The pen is mightier than the sword."', effect: 'Creates meaning through association.', nearMiss: 'Synecdoche uses actual parts of the thing.',
+              gapFillExample: '"The White House announced new policies today."',
+              checklist: ['1. Is something being referred to by something associated with it?', 'Yes — White House = the President/administration.', '2. Is the White House literally part of the President?', 'No — just closely associated.', '3. Does the association create clear meaning?', 'Yes — we understand it means the government.'] },
+            { id: 'allusion', term: 'Allusion', group: 4, definition: 'An indirect reference to a well-known person, event, or cultural touchstone.', example: '"He met his Waterloo" — referencing Napoleon\'s defeat.', effect: 'Creates deeper meaning through shared knowledge.', nearMiss: null,
+              gapFillExample: '"Don\'t be a Scrooge" (reference to Dickens\' A Christmas Carol).',
+              checklist: ['1. Is there an indirect reference to something outside the text?', 'Yes — Scrooge from A Christmas Carol.', '2. Does the reader need cultural knowledge to understand it?', 'Yes — must know Scrooge was a miser.', '3. Does it add layers of meaning?', 'Yes — carries all the associations of that character.'] },
+            { id: 'apostrophe', term: 'Apostrophe', group: 4, definition: 'Directly addressing an absent person, abstract concept, or inanimate object.', example: '"O Death, where is thy sting?"', effect: 'Creates dramatic intensity.', nearMiss: 'Not the punctuation mark.',
+              gapFillExample: '"O Wind, if Winter comes, can Spring be far behind?" (Shelley)',
+              checklist: ['1. Is someone or something being directly addressed?', 'Yes — the Wind.', '2. Is the thing addressed absent or non-human?', 'Yes — wind can\'t actually respond.', '3. Does this create dramatic or emotional intensity?', 'Yes — makes it feel urgent and personal.'] },
+            { id: 'extended-metaphor', term: 'Extended Metaphor', group: 4, definition: 'A metaphor developed at length across a passage or entire text.', example: 'Describing bureaucracy as "machine" with "gears" and "oil."', effect: 'Forces consistent way of seeing the subject.', nearMiss: null,
+              gapFillExample: '"Life is a journey — sometimes the road is smooth, sometimes you hit bumps, and sometimes you need to change direction entirely."',
+              checklist: ['1. Is a comparison being made?', 'Yes — life to a journey.', '2. Is it developed with multiple related details?', 'Yes — road, bumps, change direction all extend the metaphor.', '3. Does it continue across the passage?', 'Yes — each element connects to "journey."'] },
+            { id: 'analogy', term: 'Analogy', group: 4, definition: 'An extended comparison between unlike things to explain or argue a point.', example: '"Democracy is like a garden: neglect it and weeds take over."', effect: 'Makes abstract concepts concrete.', nearMiss: null,
+              gapFillExample: '"Teaching is like planting seeds — you don\'t see results immediately, but with patience and care, growth happens."',
+              checklist: ['1. Are two unlike things being compared?', 'Yes — teaching and planting seeds.', '2. Is the comparison used to explain something?', 'Yes — explains how teaching works.', '3. Does it make the abstract more concrete?', 'Yes — makes teaching easier to understand.'] },
+
+            { id: 'ethos', term: 'Ethos', group: 5, definition: 'An appeal to credibility, authority, or character.', example: 'A doctor citing experience before giving advice.', effect: 'Builds trust and reliability.', nearMiss: 'Logos appeals to logic, not character.',
+              gapFillExample: '"As a professor of economics for 30 years, I can assure you this policy is unsound."',
+              checklist: ['1. Is the speaker establishing their credibility?', 'Yes — mentions 30 years as professor.', '2. Is this about who they are, not the evidence itself?', 'Yes — focuses on their authority.', '3. Does it build trust?', 'Yes — their expertise makes them trustworthy.'] },
+            { id: 'logos', term: 'Logos', group: 5, definition: 'An appeal to logic, reason, and evidence using facts or statistics.', example: '"Studies show exercise reduces heart disease by 35%."', effect: 'Convinces through rational thinking.', nearMiss: 'Ethos appeals to who the speaker is.',
+              gapFillExample: '"Three independent studies confirm that this treatment is 80% effective in clinical trials."',
+              checklist: ['1. Is factual evidence being presented?', 'Yes — three studies, 80% effective.', '2. Does it appeal to reason and logic?', 'Yes — relies on data.', '3. Is it about the argument itself, not the speaker?', 'Yes — focuses on the facts.'] },
+            { id: 'pathos', term: 'Pathos', group: 5, definition: 'An appeal to emotion using vivid language, stories, or imagery.', example: 'Describing a child sleeping in a doorway in winter.', effect: 'Makes issues emotionally personal.', nearMiss: 'Logos convinces rationally, not emotionally.',
+              gapFillExample: '"Imagine your own child going to bed hungry every night, wondering if tomorrow will bring food."',
+              checklist: ['1. Is this trying to make you feel something?', 'Yes — fear, sadness, empathy.', '2. Does it use emotional language or imagery?', 'Yes — "your own child," "hungry every night."', '3. Is it appealing to emotion rather than logic?', 'Yes — targets feelings, not facts.'] },
+            { id: 'kairos', term: 'Kairos', group: 5, definition: 'An appeal to the timeliness or appropriateness of the moment.', example: '"The time is over. The crisis is here. We must act today."', effect: 'Creates urgency by emphasizing now.', nearMiss: null,
+              gapFillExample: '"If we don\'t act now, this opportunity will be lost forever. Tomorrow will be too late."',
+              checklist: ['1. Is the argument about timing?', 'Yes — "now," "forever," "too late."', '2. Does it suggest this moment is uniquely important?', 'Yes — emphasizes urgency.', '3. Is it trying to create a sense of immediacy?', 'Yes — argues we must act right now.'] },
+            { id: 'rhetorical-question', term: 'Rhetorical Question', group: 5, definition: 'A question posed for effect, not expecting an actual answer.', example: '"If you prick us, do we not bleed?" (Shakespeare)', effect: 'Forces audience to agree with speaker\'s point.', nearMiss: null,
+              gapFillExample: '"Who among us hasn\'t made a mistake?"',
+              checklist: ['1. Is this phrased as a question?', 'Yes.', '2. Is an answer expected?', 'No — the answer is obvious (everyone has).', '3. Does it make the audience supply the obvious answer?', 'Yes — forces them to agree.'] },
+
+            { id: 'ad-hominem', term: 'Ad Hominem', group: 6, definition: 'Attacking the character of an opponent rather than their argument.', example: '"You can\'t trust his policy — he never held a real job."', effect: 'Shows weak logic - attacks person, not ideas.', nearMiss: null,
+              gapFillExample: '"She\'s too young to understand these issues."',
+              checklist: ['1. Is the person being attacked, not their argument?', 'Yes — focuses on age.', '2. Does this avoid addressing the actual point?', 'Yes — doesn\'t engage with her ideas.', '3. Is this a logical fallacy?', 'Yes — attacks character instead of reasoning.'] },
+            { id: 'straw-man', term: 'Straw Man', group: 6, definition: 'Misrepresenting an opponent\'s argument to make it easier to attack.', example: '"He wants to reduce sentences — clearly doesn\'t care about victims."', effect: 'Shows dishonest arguing.', nearMiss: null,
+              gapFillExample: '"She wants to fund education, so obviously she thinks money solves everything."',
+              checklist: ['1. Is the opponent\'s view being oversimplified or distorted?', 'Yes — she never said money solves everything.', '2. Is this exaggeration easier to attack?', 'Yes — the distorted version sounds absurd.', '3. Is this a fair representation?', 'No — misrepresents her actual position.'] },
+            { id: 'appeal-to-authority', term: 'Appeal to Authority', group: 6, definition: 'Using the opinion of a recognized expert to support a claim.', example: '"According to the World Health Organization..."', effect: 'Adds credibility through expert backing.', nearMiss: null,
+              gapFillExample: '"Nobel Prize-winning economists agree that this approach will work."',
+              checklist: ['1. Is an expert or authority being cited?', 'Yes — Nobel Prize winners.', '2. Does their expertise relate to the topic?', 'Yes — economists on economic policy.', '3. Does this support the argument through authority?', 'Yes — their credentials add weight.'] },
+            { id: 'appeal-to-tradition', term: 'Appeal to Tradition', group: 6, definition: 'Arguing something is correct because it has long been established.', example: '"We\'ve always done it this way — for good reason."', effect: 'Invokes shared cultural values.', nearMiss: null,
+              gapFillExample: '"This ritual has been practiced for centuries, so it must be valuable."',
+              checklist: ['1. Is the argument based on how long something has existed?', 'Yes — "for centuries."', '2. Does it suggest age = correctness?', 'Yes — implies longevity proves value.', '3. Is this necessarily logical?', 'No — old doesn\'t always mean right.'] },
+            { id: 'anecdote', term: 'Anecdote', group: 6, definition: 'A short personal story used to support a claim.', example: 'Opening with a specific family\'s story.', effect: 'Makes abstract arguments emotionally real.', nearMiss: null,
+              gapFillExample: '"When I was a child, my grandmother always said hard work beats talent. Years later, I discovered she was right."',
+              checklist: ['1. Is this a personal story?', 'Yes — about the speaker and grandmother.', '2. Is it brief?', 'Yes — just a few sentences.', '3. Is it being used to make a point?', 'Yes — supports the claim about hard work.'] },
+
+            { id: 'diction', term: 'Diction', group: 7, definition: 'The author\'s deliberate choice of words considering tone and meaning.', example: 'Choosing "frail" vs "weak" vs "delicate."', effect: 'Shapes tone and signals attitude.', nearMiss: 'Syntax is sentence structure, not word choice.',
+              gapFillExample: 'Describing someone as "thrifty" vs "cheap" vs "economical."',
+              checklist: ['1. Is this about specific word choice?', 'Yes — three different words for the same basic idea.', '2. Do the words have different connotations?', 'Yes — thrifty sounds positive, cheap negative.', '3. Does the choice reveal the author\'s attitude?', 'Yes — shows how they view the person.'] },
+            { id: 'syntax', term: 'Syntax', group: 7, definition: 'The arrangement of words and phrases within a sentence.', example: 'Short sentences create urgency. Long ones slow readers down.', effect: 'Controls pace and emphasis.', nearMiss: 'Diction is word choice, not structure.',
+              gapFillExample: '"He ran. Fast. Heart pounding. No time to think."',
+              checklist: ['1. Is this about sentence structure, not word choice?', 'Yes — very short sentences.', '2. Does the structure affect pace?', 'Yes — creates rapid, urgent feeling.', '3. Could the same words be arranged differently?', 'Yes — "He ran fast with his heart pounding."'] },
+            { id: 'tone', term: 'Tone', group: 7, definition: 'The author\'s attitude toward the subject or audience.', example: 'Sardonic, elegiac, indignant.', effect: 'Should be named precisely, not just "sad" or "angry."', nearMiss: null,
+              gapFillExample: '"How delightful that you\'ve finally decided to grace us with your presence." (said with contempt)',
+              checklist: ['1. What is the author\'s attitude?', 'Contemptuous, sarcastic.', '2. Is it expressed through word choice and delivery?', 'Yes — "delightful" and "grace" are ironic.', '3. Should it be named with a precise adjective?', 'Yes — "sardonic" or "contemptuous," not just "mean."'] },
+            { id: 'imagery', term: 'Imagery', group: 7, definition: 'Descriptive language that appeals to the five senses.', example: '"The tang of salt and rotting seaweed hit her."', effect: 'Places reader physically in the scene.', nearMiss: null,
+              gapFillExample: '"The bitter coffee scalded his tongue, and the harsh fluorescent lights buzzed overhead."',
+              checklist: ['1. Does this appeal to the senses?', 'Yes — taste (bitter, scalded), hearing (buzzed), sight (lights).', '2. Does it create a vivid mental picture?', 'Yes — you can feel and hear the scene.', '3. Does it place the reader in the moment?', 'Yes — makes it immediate and sensory.'] },
+            { id: 'tone-shift', term: 'Tone Shift', group: 7, definition: 'A deliberate change in the author\'s attitude at a key moment.', example: 'Opening with optimism, closing with bitterness.', effect: 'Marks a turning point in the argument.', nearMiss: null,
+              gapFillExample: '"We began full of hope. We ended in despair."',
+              checklist: ['1. Does the tone change during the passage?', 'Yes — hope to despair.', '2. Can both tones be named?', 'Yes — hopeful to despairing.', '3. Does this mark a significant moment?', 'Yes — signals a turning point.'] },
+
+            { id: 'thesis', term: 'Thesis', group: 8, definition: 'A central arguable claim that controls the entire essay.', example: '"The author portrays freedom as an illusion."', effect: 'Must be arguable and specific, not just a topic.', nearMiss: 'Claim controls one paragraph; thesis controls whole essay.',
+              gapFillExample: '"Orwell demonstrates that language manipulation is the primary tool of totalitarian control."',
+              checklist: ['1. Is this a claim someone could argue against?', 'Yes — someone could disagree.', '2. Is it specific, not just a topic?', 'Yes — makes a clear argument, not just "Orwell discusses language."', '3. Does it control the whole essay?', 'Yes — every paragraph would support this.'] },
+            { id: 'claim', term: 'Claim', group: 8, definition: 'A specific arguable assertion that controls a body paragraph.', example: '"The shift to second-person implicates the reader."', effect: 'Needs evidence and explanation.', nearMiss: 'Thesis controls whole essay; claim one paragraph.',
+              gapFillExample: '"The author\'s use of short sentences in paragraph 3 creates mounting tension."',
+              checklist: ['1. Is this arguable and specific?', 'Yes — needs to be proved.', '2. Does it control one paragraph or the whole essay?', 'One paragraph — focused on paragraph 3.', '3. Does it support a larger thesis?', 'Yes — would be part of a bigger argument.'] },
+            { id: 'evidence', term: 'Evidence', group: 8, definition: 'Specific textual material (quotation, paraphrase, summary) supporting a claim.', example: 'Direct quote: "the walls had begun to lean inward."', effect: 'Must be paired with explanation.', nearMiss: null,
+              gapFillExample: 'The author writes that "silence hung over the room like a shroud."',
+              checklist: ['1. Is this specific material from the text?', 'Yes — direct quotation.', '2. Does it support a claim?', 'Yes — could prove a point about tone or imagery.', '3. Is it just quoted or also explained?', 'Just quoted — needs commentary to be effective.'] },
+            { id: 'warrant', term: 'Warrant', group: 8, definition: 'The explanation of why evidence supports a claim.', example: '"This suggests the author views silence as language of trauma."', effect: 'Answers "so what?" - connects evidence to claim.', nearMiss: null,
+              gapFillExample: '"This metaphor reveals how death pervades the atmosphere, suggesting the inevitability of tragedy."',
+              checklist: ['1. Does this explain why the evidence matters?', 'Yes — interprets the metaphor.', '2. Does it connect evidence to the claim?', 'Yes — links the quote to meaning.', '3. Does it answer "so what?"', 'Yes — tells us what to conclude.'] },
+            { id: 'concession', term: 'Concession', group: 8, definition: 'Acknowledging validity of an opposing viewpoint before reasserting your argument.', example: '"While critics argue it helped short-term, long-term costs are too high."', effect: 'Strengthens argument by showing awareness.', nearMiss: 'Different from counterargument.',
+              gapFillExample: '"Admittedly, the policy did reduce unemployment, but at what cost to workers\' rights?"',
+              checklist: ['1. Does this acknowledge the other side has a point?', 'Yes — admits unemployment fell.', '2. Does it then pivot back to your argument?', 'Yes — "but at what cost" returns to critique.', '3. Does this strengthen your position?', 'Yes — shows fairness and complexity.'] },
+            { id: 'counterargument', term: 'Counterargument', group: 8, definition: 'The opposing position to the writer\'s claim.', example: '"Opponents contend regulation stifles economic growth."', effect: 'Must be presented fairly before addressed.', nearMiss: 'The opposing claim itself, not your response.',
+              gapFillExample: '"Critics argue that the ban violates individual freedom."',
+              checklist: ['1. Is this the opposing view?', 'Yes — what critics say.', '2. Is it stated fairly?', 'Yes — presented as a legitimate position.', '3. Is this your response or their position?', 'Their position — not yet refuted.'] },
+
+            { id: 'refutation', term: 'Refutation', group: 9, definition: 'The direct rebuttal of a counterargument.', example: '"However, this ignores evidence regulations stimulate innovation."', effect: 'Shows why opposing view is wrong or incomplete.', nearMiss: null,
+              gapFillExample: '"However, this claim overlooks the fact that public safety outweighs individual convenience."',
+              checklist: ['1. Does this respond to an opposing view?', 'Yes — answers a counterargument.', '2. Does it show why that view is wrong?', 'Yes — points out what it overlooks.', '3. Does it defend your position?', 'Yes — reasserts your argument.'] },
+            { id: 'qualification', term: 'Qualification', group: 9, definition: 'Limiting the scope of a claim to make it more accurate.', example: '"In most cases..."; "particularly true when..."', effect: 'Makes claims precise and defendable.', nearMiss: 'Not hedging - adds precision.',
+              gapFillExample: '"This approach works well in urban settings, though rural areas may require different strategies."',
+              checklist: ['1. Does this limit the scope of a claim?', 'Yes — "in urban settings."', '2. Does it make the claim more precise?', 'Yes — acknowledges it doesn\'t apply everywhere.', '3. Is this hedging or adding nuance?', 'Adding nuance — still confident but more accurate.'] },
+            { id: 'framing', term: 'Framing', group: 9, definition: 'How an argument is presented - what language shapes the debate.', example: '"Protecting security" vs "restricting movement" for same policy.', effect: 'Shapes terms and assumptions of debate.', nearMiss: null,
+              gapFillExample: 'Calling the same budget cut "fiscal responsibility" vs "abandoning the vulnerable."',
+              checklist: ['1. Is the same thing being described differently?', 'Yes — same budget cut.', '2. Does each description carry different assumptions?', 'Yes — one sounds good, one bad.', '3. Does the language shape how we think about it?', 'Yes — frames the entire debate.'] },
+            { id: 'periodic-sentence', term: 'Periodic Sentence', group: 9, definition: 'A sentence where the main clause comes at the end.', example: '"Despite years of setbacks and failed experiments, she finally succeeded."', effect: 'Creates suspense and emphasis through delay.', nearMiss: 'Opposite of cumulative - withholds main idea till end.',
+              gapFillExample: '"After months of preparation, countless rehearsals, and sleepless nights, the performance was perfect."',
+              checklist: ['1. Does the main point come at the end?', 'Yes — "the performance was perfect."', '2. Does everything build toward that ending?', 'Yes — all the preparation leads to the conclusion.', '3. Does the delay create emphasis?', 'Yes — the wait makes the payoff stronger.'] },
+            { id: 'cumulative-sentence', term: 'Cumulative Sentence', group: 9, definition: 'A sentence that begins with the main clause then adds details.', example: '"She succeeded, having endured years of setbacks."', effect: 'States main idea first, then elaborates.', nearMiss: 'Opposite of periodic - main idea first.',
+              gapFillExample: '"The storm hit, ripping tiles from roofs, uprooting trees, flooding streets."',
+              checklist: ['1. Does the main point come first?', 'Yes — "The storm hit."', '2. Do details accumulate after?', 'Yes — each phrase adds more information.', '3. Does it elaborate rather than build suspense?', 'Yes — gives the conclusion first, then expands.'] },
+            { id: 'appeal-to-shared-values', term: 'Appeal to Shared Values', group: 9, definition: 'Grounding an argument in beliefs speaker and audience share.', example: '"As parents, as citizens, as people who believe in fairness..."', effect: 'Creates common ground before arguing.', nearMiss: null,
+              gapFillExample: '"We all want a better future for our children."',
+              checklist: ['1. Does this invoke shared beliefs or values?', 'Yes — everyone wants better for their kids.', '2. Does it assume speaker and audience agree?', 'Yes — "we all."', '3. Does it create common ground?', 'Yes — builds connection before making argument.'] },
+        ];
+
+        const GROUPS = [...new Set(TERMS_DATA.map(t => t.group))].sort((a, b) => a - b);
+        const getGroupTerms = (groupNum) => TERMS_DATA.filter(t => t.group === groupNum);
+
+        const saveProgress = (progress) => {
+            try { localStorage.setItem('apRhetoricalToolkit_v2', JSON.stringify(progress)); } catch (e) {}
+        };
+        const loadProgress = () => {
+            try {
+                const saved = localStorage.getItem('apRhetoricalToolkit_v2');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return { terms: {}, groups: {}, streak: 0, lastSessionDate: null, totalSessions: 0 };
+        };
+
+        function App() {
+            const [userProgress, setUserProgress] = useState(loadProgress);
+            const [currentScreen, setCurrentScreen] = useState('home');
+            const [currentGroup, setCurrentGroup] = useState(null);
+            const [currentTermIndex, setCurrentTermIndex] = useState(0);
+            const [currentStage, setCurrentStage] = useState('definition');
+            const [sessionData, setSessionData] = useState({});
+
+            useEffect(() => { saveProgress(userProgress); }, [userProgress]);
+
+            const getTermProgress = (termId) => userProgress.terms[termId] || { definitionPassed: false, recallPassed: false, testPassed: false };
+            const updateTermProgress = (termId, updates) => {
+                setUserProgress(prev => ({ ...prev, terms: { ...prev.terms, [termId]: { ...getTermProgress(termId), ...updates } } }));
+            };
+            const updateGroupProgress = (groupNum, updates) => {
+                setUserProgress(prev => ({ ...prev, groups: { ...prev.groups, [groupNum]: { ...(prev.groups[groupNum] || {}), ...updates } } }));
+            };
+
+            const startGroup = (groupNum) => {
+                setCurrentGroup(groupNum);
+                setCurrentTermIndex(0);
+                setCurrentStage('definition');
+                setCurrentScreen('learning');
+                setSessionData({});
+            };
+
+            const resetProgress = () => {
+                if (confirm('Reset all progress?')) {
+                    setUserProgress({ terms: {}, groups: {}, streak: 0, lastSessionDate: null, totalSessions: 0 });
+                    setCurrentScreen('home');
+                }
+            };
+
+            if (currentScreen === 'home') {
+                return <HomeScreen userProgress={userProgress} onStartGroup={startGroup} onReview={() => setCurrentScreen('review')} onMixedPractice={() => setCurrentScreen('mixed-practice')} onNearMiss={() => setCurrentScreen('near-miss')} onGapFill={() => setCurrentScreen('gap-fill')} onReset={resetProgress} />;
+            }
+
+            if (currentScreen === 'learning') {
+                const groupTerms = getGroupTerms(currentGroup);
+                const currentTerm = groupTerms[currentTermIndex];
+
+                if (currentStage === 'definition') {
+                    return <DefinitionStage term={currentTerm} onNext={() => setCurrentStage('recall')} onBack={() => setCurrentScreen('home')} />;
+                }
+                if (currentStage === 'recall') {
+                    return <RecallStage term={currentTerm} onPass={() => {
+                        updateTermProgress(currentTerm.id, { recallPassed: true });
+                        if (currentTermIndex < groupTerms.length - 1) {
+                            setCurrentTermIndex(currentTermIndex + 1);
+                            setCurrentStage('definition');
+                        } else {
+                            setCurrentStage('group-test');
+                            setCurrentTermIndex(0);
+                        }
+                    }} onBack={() => setCurrentStage('definition')} />;
+                }
+                if (currentStage === 'group-test') {
+                    return <GroupTestStage groupNum={currentGroup} groupTerms={groupTerms} onComplete={(score) => {
+                        updateGroupProgress(currentGroup, { completed: true, testScore: score });
+                        setCurrentScreen('home');
+                    }} onBack={() => setCurrentScreen('home')} />;
+                }
+            }
+
+            if (currentScreen === 'review') return <ReviewMode allTerms={TERMS_DATA} userProgress={userProgress} onBack={() => setCurrentScreen('home')} />;
+            if (currentScreen === 'mixed-practice') return <MixedPracticeMode allTerms={TERMS_DATA} userProgress={userProgress} onBack={() => setCurrentScreen('home')} />;
+            if (currentScreen === 'near-miss') return <NearMissMode allTerms={TERMS_DATA} onBack={() => setCurrentScreen('home')} />;
+            if (currentScreen === 'gap-fill') return <GapFillMode allTerms={TERMS_DATA} onBack={() => setCurrentScreen('home')} />;
+            return null;
+        }
+
+        function HomeScreen({ userProgress, onStartGroup, onReview, onMixedPractice, onNearMiss, onGapFill, onReset }) {
+            const groupProgress = GROUPS.map(groupNum => {
+                const terms = getGroupTerms(groupNum);
+                const completed = userProgress.groups[groupNum]?.completed || false;
+                const score = userProgress.groups[groupNum]?.testScore || 0;
+                return { groupNum, terms, completed, score };
+            });
+            const totalCompleted = groupProgress.filter(g => g.completed).length;
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+                            <h1 className="text-4xl font-bold text-gray-900 mb-2">AP Rhetorical Toolkit</h1>
+                            <p className="text-gray-600 mb-4">Master 50 rhetorical terms through progressive learning</p>
+                            <div className="flex items-center gap-6 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-2xl">📚</span>
+                                    <span className="text-gray-700">{totalCompleted} / {GROUPS.length} groups completed</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-2xl">🔥</span>
+                                    <span className="text-gray-700">{userProgress.streak} day streak</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid gap-4 mb-6">
+                            {groupProgress.map(({ groupNum, terms, completed, score }) => (
+                                <div key={groupNum} className="bg-white rounded-lg shadow p-6">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h3 className="text-xl font-semibold text-gray-900">Group {groupNum} {completed && <span className="ml-2 text-green-600">✓</span>}</h3>
+                                        <span className="text-sm text-gray-500">{terms.length} terms</span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 mb-4">
+                                        {terms.map(t => <span key={t.id} className="text-xs px-2 py-1 bg-gray-100 rounded">{t.term}</span>)}
+                                    </div>
+                                    {completed && <p className="text-sm text-green-600 mb-3">Test score: {score}%</p>}
+                                    <button onClick={() => onStartGroup(groupNum)} className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">{completed ? 'Review Group' : 'Start Group'}</button>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 mb-6">
+                            <button onClick={onReview} className="bg-purple-600 text-white py-3 px-6 rounded-lg hover:bg-purple-700 transition-colors">📖 Review All Terms</button>
+                            <button onClick={onMixedPractice} className="bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-colors">🎯 Mixed Practice</button>
+                            <button onClick={onNearMiss} className="bg-orange-600 text-white py-3 px-6 rounded-lg hover:bg-orange-700 transition-colors">⚠️ Near-Miss Pairs</button>
+                            <button onClick={onGapFill} className="bg-teal-600 text-white py-3 px-6 rounded-lg hover:bg-teal-700 transition-colors">✍️ Gap Fill Practice</button>
+                        </div>
+
+                        <button onClick={onReset} className="w-full bg-red-100 text-red-700 py-2 px-4 rounded-lg hover:bg-red-200 transition-colors text-sm">Reset All Progress</button>
+                    </div>
+                </div>
+            );
+        }
+
+        function DefinitionStage({ term, onNext, onBack }) {
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <button onClick={onBack} className="mb-4 text-blue-600 hover:text-blue-800">← Back to Home</button>
+                        <div className="bg-white rounded-lg shadow-lg p-8 animate-slide-in">
+                            <div className="text-center mb-8">
+                                <h2 className="text-3xl font-bold text-gray-900 mb-2">{term.term}</h2>
+                                <p className="text-sm text-gray-500">Group {term.group}</p>
+                            </div>
+                            <div className="space-y-6">
+                                <div><h3 className="text-sm font-semibold text-gray-700 uppercase mb-2">Definition</h3><p className="text-lg text-gray-900">{term.definition}</p></div>
+                                <div><h3 className="text-sm font-semibold text-gray-700 uppercase mb-2">Example</h3><p className="text-gray-800 italic">{term.example}</p></div>
+                                <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded"><h3 className="text-sm font-semibold text-blue-900 uppercase mb-2">Effect</h3><p className="text-blue-900">{term.effect}</p></div>
+                                {term.nearMiss && <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded"><h3 className="text-sm font-semibold text-yellow-900 uppercase mb-2">⚠️ Watch Out</h3><p className="text-yellow-900">{term.nearMiss}</p></div>}
+                            </div>
+                            <button onClick={onNext} className="w-full mt-8 bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors text-lg font-semibold">Got it! → Test My Memory</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function RecallStage({ term, onPass, onBack }) {
+            const [answer, setAnswer] = useState('');
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [selfRating, setSelfRating] = useState(null);
+
+            const handleSelfRate = (rating) => {
+                setSelfRating(rating);
+                if (rating >= 3) setTimeout(() => onPass(), 1000);
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <button onClick={onBack} className="mb-4 text-blue-600 hover:text-blue-800">← Back to Definition</button>
+                        <div className="bg-white rounded-lg shadow-lg p-8 animate-slide-in">
+                            <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">What does <span className="text-blue-600">{term.term}</span> mean?</h2>
+                            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Write the definition in your own words..." className="w-full h-32 p-4 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none mb-4" spellCheck="false" autoComplete="off" autoCorrect="off" autoCapitalize="off" />
+                            {!showFeedback && <button onClick={() => setShowFeedback(true)} className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors">Show Answer</button>}
+                            {showFeedback && (
+                                <div className="space-y-4 animate-slide-in">
+                                    <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4"><h3 className="text-sm font-semibold text-gray-700 uppercase mb-2">Correct Definition</h3><p className="text-gray-900">{term.definition}</p></div>
+                                    <div className="text-center">
+                                        <p className="text-gray-700 mb-3 font-medium">How well did you know it?</p>
+                                        <div className="flex gap-2 justify-center">{[1,2,3,4,5].map(rating => <button key={rating} onClick={() => handleSelfRate(rating)} className={`w-12 h-12 rounded-lg font-bold text-lg transition-all ${selfRating === rating ? 'bg-blue-600 text-white scale-110' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>{rating}</button>)}</div>
+                                        <p className="text-sm text-gray-500 mt-2">1 = Didn't know it | 5 = Knew it perfectly</p>
+                                    </div>
+                                    {selfRating && selfRating < 3 && <div className="text-center"><p className="text-yellow-700 mb-3">Review needed! Go back and study again.</p><button onClick={onBack} className="bg-yellow-600 text-white py-2 px-6 rounded-lg hover:bg-yellow-700">Review Definition</button></div>}
+                                    {selfRating && selfRating >= 3 && <div className="text-center text-green-600 font-semibold animate-slide-in">Great! Moving to next term...</div>}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function GroupTestStage({ groupNum, groupTerms, onComplete, onBack }) {
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [showResults, setShowResults] = useState(false);
+
+            const generateQuestions = () => {
+                const questions = [];
+                groupTerms.forEach(term => {
+                    const otherTerms = groupTerms.filter(t => t.id !== term.id);
+                    const wrongOptions = otherTerms.sort(() => Math.random() - 0.5).slice(0, 3).map(t => t.definition);
+                    const allOptions = [term.definition, ...wrongOptions].sort(() => Math.random() - 0.5);
+                    questions.push({ type: 'definition', term: term.term, question: `Choose the correct definition of ${term.term}:`, options: allOptions, correctAnswer: term.definition, termId: term.id });
+                });
+                groupTerms.forEach(term => {
+                    const otherTerms = groupTerms.filter(t => t.id !== term.id);
+                    const wrongOptions = otherTerms.sort(() => Math.random() - 0.5).slice(0, 3).map(t => t.term);
+                    const allOptions = [term.term, ...wrongOptions].sort(() => Math.random() - 0.5);
+                    questions.push({ type: 'identification', example: term.example, question: 'Which rhetorical device is being used in this example?', options: allOptions, correctAnswer: term.term, termId: term.id });
+                });
+                return questions.sort(() => Math.random() - 0.5);
+            };
+
+            const [questions] = useState(generateQuestions);
+
+            const handleAnswer = (answer) => setAnswers({ ...answers, [currentQuestion]: answer });
+            const handleNext = () => {
+                if (currentQuestion < questions.length - 1) setCurrentQuestion(currentQuestion + 1);
+                else setShowResults(true);
+            };
+            const calculateScore = () => {
+                let correct = 0;
+                questions.forEach((q, idx) => { if (answers[idx] === q.correctAnswer) correct++; });
+                return Math.round((correct / questions.length) * 100);
+            };
+
+            if (showResults) {
+                const score = calculateScore();
+                const passed = score >= 70;
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                        <div className="max-w-3xl mx-auto">
+                            <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+                                <div className={`text-6xl mb-4 ${passed ? 'celebrate' : ''}`}>{passed ? '🎉' : '📚'}</div>
+                                <h2 className="text-3xl font-bold text-gray-900 mb-4">{passed ? 'Group Completed!' : 'Keep Practicing'}</h2>
+                                <p className="text-5xl font-bold text-blue-600 mb-6">{score}%</p>
+                                <p className="text-gray-700 mb-8">You got {questions.filter((q, idx) => answers[idx] === q.correctAnswer).length} out of {questions.length} correct</p>
+                                {passed ? <p className="text-green-600 font-medium mb-8">Great work! You've mastered Group {groupNum}.</p> : <p className="text-yellow-700 font-medium mb-8">Score at least 70% to complete this group. Review the terms and try again!</p>}
+                                <button onClick={() => onComplete(score)} className="bg-blue-600 text-white py-3 px-8 rounded-lg hover:bg-blue-700 transition-colors text-lg font-semibold">Continue</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const q = questions[currentQuestion];
+            const selectedAnswer = answers[currentQuestion];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <button onClick={onBack} className="text-blue-600 hover:text-blue-800">← Back to Home</button>
+                            <span className="text-gray-600">Question {currentQuestion + 1} of {questions.length}</span>
+                        </div>
+                        <div className="bg-white rounded-lg shadow-lg p-8 animate-slide-in">
+                            <h2 className="text-xl font-bold text-gray-900 mb-6">{q.question}</h2>
+                            {q.type === 'identification' && <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4 mb-6"><p className="text-gray-900 italic">{q.example}</p></div>}
+                            <div className="space-y-3 mb-8">{q.options.map((option, idx) => <button key={idx} onClick={() => handleAnswer(option)} className={`w-full text-left p-4 rounded-lg border-2 transition-all ${selectedAnswer === option ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-blue-300'}`}>{option}</button>)}</div>
+                            <button onClick={handleNext} disabled={!selectedAnswer} className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed">{currentQuestion < questions.length - 1 ? 'Next Question' : 'See Results'}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function ReviewMode({ allTerms, userProgress, onBack }) {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [showDefinition, setShowDefinition] = useState(false);
+            const currentTerm = allTerms[currentIndex];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <button onClick={onBack} className="mb-4 text-purple-600 hover:text-purple-800">← Back to Home</button>
+                        <div className="bg-white rounded-lg shadow-lg p-8">
+                            <div className="text-center mb-6">
+                                <span className="text-sm text-gray-500">Term {currentIndex + 1} of {allTerms.length}</span>
+                                <h2 className="text-3xl font-bold text-gray-900 mt-2">{currentTerm.term}</h2>
+                                <span className="text-sm text-gray-500">Group {currentTerm.group}</span>
+                            </div>
+                            {!showDefinition ? <div className="text-center"><button onClick={() => setShowDefinition(true)} className="bg-purple-600 text-white py-3 px-8 rounded-lg hover:bg-purple-700 transition-colors">Show Definition</button></div> : (
+                                <div className="space-y-4 animate-slide-in">
+                                    <div><h3 className="text-sm font-semibold text-gray-700 uppercase mb-2">Definition</h3><p className="text-gray-900">{currentTerm.definition}</p></div>
+                                    <div><h3 className="text-sm font-semibold text-gray-700 uppercase mb-2">Example</h3><p className="text-gray-800 italic">{currentTerm.example}</p></div>
+                                    <div className="bg-purple-50 border-l-4 border-purple-500 p-4 rounded"><h3 className="text-sm font-semibold text-purple-900 uppercase mb-2">Effect</h3><p className="text-purple-900">{currentTerm.effect}</p></div>
+                                    {currentTerm.nearMiss && <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded"><h3 className="text-sm font-semibold text-yellow-900 uppercase mb-2">⚠️ Watch Out</h3><p className="text-yellow-900">{currentTerm.nearMiss}</p></div>}
+                                </div>
+                            )}
+                            <div className="flex gap-4 mt-8">
+                                <button onClick={() => { setShowDefinition(false); setCurrentIndex((currentIndex - 1 + allTerms.length) % allTerms.length); }} className="flex-1 bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 transition-colors">← Previous</button>
+                                <button onClick={() => { setShowDefinition(false); setCurrentIndex((currentIndex + 1) % allTerms.length); }} className="flex-1 bg-purple-600 text-white py-3 px-6 rounded-lg hover:bg-purple-700 transition-colors">Next →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function MixedPracticeMode({ allTerms, userProgress, onBack }) {
+            const [questions] = useState(() => {
+                const qs = [];
+                const shuffled = [...allTerms].sort(() => Math.random() - 0.5).slice(0, 20);
+                shuffled.forEach(term => {
+                    const questionType = Math.random() > 0.5 ? 'definition' : 'identification';
+                    if (questionType === 'definition') {
+                        const wrongOptions = allTerms.filter(t => t.id !== term.id).sort(() => Math.random() - 0.5).slice(0, 3).map(t => t.definition);
+                        const options = [term.definition, ...wrongOptions].sort(() => Math.random() - 0.5);
+                        qs.push({ type: 'definition', term: term.term, question: `What is ${term.term}?`, options, correctAnswer: term.definition });
+                    } else {
+                        const wrongOptions = allTerms.filter(t => t.id !== term.id).sort(() => Math.random() - 0.5).slice(0, 3).map(t => t.term);
+                        const options = [term.term, ...wrongOptions].sort(() => Math.random() - 0.5);
+                        qs.push({ type: 'identification', example: term.example, question: 'Which device is this?', options, correctAnswer: term.term });
+                    }
+                });
+                return qs;
+            });
+
+            const [currentQ, setCurrentQ] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [showResults, setShowResults] = useState(false);
+
+            const score = showResults ? Math.round((Object.values(answers).filter((a, idx) => a === questions[idx].correctAnswer).length / questions.length) * 100) : 0;
+
+            if (showResults) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-green-50 to-teal-100 p-4">
+                        <div className="max-w-3xl mx-auto">
+                            <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+                                <div className="text-6xl mb-4">🎯</div>
+                                <h2 className="text-3xl font-bold text-gray-900 mb-4">Practice Complete!</h2>
+                                <p className="text-5xl font-bold text-green-600 mb-6">{score}%</p>
+                                <button onClick={onBack} className="bg-green-600 text-white py-3 px-8 rounded-lg hover:bg-green-700 transition-colors">Back to Home</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const q = questions[currentQ];
+            const selected = answers[currentQ];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-green-50 to-teal-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <button onClick={onBack} className="text-green-600 hover:text-green-800">← Back</button>
+                            <span className="text-gray-600">Question {currentQ + 1} of {questions.length}</span>
+                        </div>
+                        <div className="bg-white rounded-lg shadow-lg p-8">
+                            <h2 className="text-xl font-bold text-gray-900 mb-6">{q.question}</h2>
+                            {q.type === 'identification' && <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4 mb-6"><p className="text-gray-900 italic">{q.example}</p></div>}
+                            <div className="space-y-3 mb-8">{q.options.map((option, idx) => <button key={idx} onClick={() => setAnswers({ ...answers, [currentQ]: option })} className={`w-full text-left p-4 rounded-lg border-2 transition-all ${selected === option ? 'border-green-500 bg-green-50' : 'border-gray-300 hover:border-green-300'}`}>{option}</button>)}</div>
+                            <button onClick={() => { if (currentQ < questions.length - 1) setCurrentQ(currentQ + 1); else setShowResults(true); }} disabled={!selected} className="w-full bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 disabled:bg-gray-300">{currentQ < questions.length - 1 ? 'Next' : 'Finish'}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function NearMissMode({ allTerms, onBack }) {
+            const nearMissPairs = [];
+            allTerms.forEach(term => {
+                if (term.nearMiss) {
+                    const mentioned = allTerms.filter(t => term.nearMiss.toLowerCase().includes(t.term.toLowerCase()));
+                    mentioned.forEach(m => {
+                        if (!nearMissPairs.find(p => (p[0].id === term.id && p[1].id === m.id) || (p[0].id === m.id && p[1].id === term.id))) {
+                            nearMissPairs.push([term, m]);
+                        }
+                    });
+                }
+            });
+
+            const [currentPair, setCurrentPair] = useState(0);
+
+            if (nearMissPairs.length === 0) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-red-100 p-4">
+                        <div className="max-w-3xl mx-auto">
+                            <button onClick={onBack} className="mb-4 text-orange-600 hover:text-orange-800">← Back</button>
+                            <div className="bg-white rounded-lg shadow-lg p-8 text-center"><p className="text-gray-700">No near-miss pairs found.</p></div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const [term1, term2] = nearMissPairs[currentPair];
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-orange-50 to-red-100 p-4">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <button onClick={onBack} className="text-orange-600 hover:text-orange-800">← Back</button>
+                            <span className="text-gray-600">Pair {currentPair + 1} of {nearMissPairs.length}</span>
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-4 mb-4">
+                            <div className="bg-white rounded-lg shadow-lg p-6">
+                                <h3 className="text-2xl font-bold text-orange-600 mb-4">{term1.term}</h3>
+                                <div className="space-y-3">
+                                    <div><p className="text-sm font-semibold text-gray-700 uppercase mb-1">Definition</p><p className="text-gray-900">{term1.definition}</p></div>
+                                    <div><p className="text-sm font-semibold text-gray-700 uppercase mb-1">Example</p><p className="text-gray-800 italic text-sm">{term1.example}</p></div>
+                                    <div className="bg-orange-50 p-3 rounded"><p className="text-sm text-orange-900">{term1.effect}</p></div>
+                                </div>
+                            </div>
+                            <div className="bg-white rounded-lg shadow-lg p-6">
+                                <h3 className="text-2xl font-bold text-red-600 mb-4">{term2.term}</h3>
+                                <div className="space-y-3">
+                                    <div><p className="text-sm font-semibold text-gray-700 uppercase mb-1">Definition</p><p className="text-gray-900">{term2.definition}</p></div>
+                                    <div><p className="text-sm font-semibold text-gray-700 uppercase mb-1">Example</p><p className="text-gray-800 italic text-sm">{term2.example}</p></div>
+                                    <div className="bg-red-50 p-3 rounded"><p className="text-sm text-red-900">{term2.effect}</p></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="bg-yellow-100 border-l-4 border-yellow-500 p-6 rounded-lg shadow mb-4">
+                            <h4 className="font-bold text-yellow-900 mb-2">⚠️ Key Difference</h4>
+                            <p className="text-yellow-900">{term1.nearMiss || term2.nearMiss}</p>
+                        </div>
+                        <div className="flex gap-4">
+                            <button onClick={() => setCurrentPair(Math.max(0, currentPair - 1))} disabled={currentPair === 0} className="flex-1 bg-gray-200 text-gray-700 py-3 px-6 rounded-lg hover:bg-gray-300 disabled:opacity-50">← Previous</button>
+                            <button onClick={() => setCurrentPair(Math.min(nearMissPairs.length - 1, currentPair + 1))} disabled={currentPair === nearMissPairs.length - 1} className="flex-1 bg-orange-600 text-white py-3 px-6 rounded-lg hover:bg-orange-700 disabled:opacity-50">Next →</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function GapFillMode({ allTerms, onBack }) {
+            const [questions] = useState(() => {
+                return allTerms.sort(() => Math.random() - 0.5).slice(0, 30);
+            });
+
+            const [currentQ, setCurrentQ] = useState(0);
+            const [userAnswer, setUserAnswer] = useState('');
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const handleSubmit = () => {
+                setShowFeedback(true);
+                const correct = userAnswer.trim().toLowerCase() === questions[currentQ].term.toLowerCase();
+                if (correct) setScore(score + 1);
+            };
+
+            const handleNext = () => {
+                setUserAnswer('');
+                setShowFeedback(false);
+                if (currentQ < questions.length - 1) setCurrentQ(currentQ + 1);
+                else { alert(`Final Score: ${score}/${questions.length}`); onBack(); }
+            };
+
+            const term = questions[currentQ];
+            const isCorrect = userAnswer.trim().toLowerCase() === term.term.toLowerCase();
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-teal-50 to-cyan-100 p-4">
+                    <div className="max-w-3xl mx-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <button onClick={onBack} className="text-teal-600 hover:text-teal-800">← Back</button>
+                            <div className="text-gray-600"><span>Question {currentQ + 1} of {questions.length}</span><span className="ml-4">Score: {score}/{currentQ + (showFeedback ? 1 : 0)}</span></div>
+                        </div>
+                        <div className="bg-white rounded-lg shadow-lg p-8">
+                            <h2 className="text-xl font-bold text-gray-900 mb-4">What figure of speech is the author using in the example below?</h2>
+                            <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4 mb-6"><p className="text-gray-900 italic">{term.gapFillExample}</p></div>
+                            <div className="mb-6 space-y-2">{term.checklist.map((item, idx) => <p key={idx} className="text-sm text-gray-700">{item}</p>)}</div>
+                            <div className="mb-6">
+                                <p className="text-gray-900 mb-2">That means the author is using <input type="text" value={userAnswer} onChange={(e) => setUserAnswer(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && !showFeedback && handleSubmit()} className="inline-block w-64 px-3 py-1 border-b-2 border-gray-400 focus:border-teal-500 focus:outline-none" placeholder="type the term here" spellCheck="false" autoComplete="off" autoCorrect="off" autoCapitalize="off" disabled={showFeedback} />.</p>
+                            </div>
+                            {!showFeedback && <button onClick={handleSubmit} disabled={!userAnswer.trim()} className="w-full bg-teal-600 text-white py-3 px-6 rounded-lg hover:bg-teal-700 disabled:bg-gray-300">Check Answer</button>}
+                            {showFeedback && (
+                                <div className="space-y-4">
+                                    <div className={`p-4 rounded-lg ${isCorrect ? 'bg-green-50' : 'bg-red-50'}`}>
+                                        <p className={`font-semibold mb-2 ${isCorrect ? 'text-green-900' : 'text-red-900'}`}>{isCorrect ? '✓ Correct!' : '✗ Incorrect'}</p>
+                                        {!isCorrect && <p className="text-red-900">The correct answer is: <strong>{term.term}</strong></p>}
+                                    </div>
+                                    <button onClick={handleNext} className="w-full bg-teal-600 text-white py-3 px-6 rounded-lg hover:bg-teal-700">{currentQ < questions.length - 1 ? 'Next Question' : 'Finish'}</button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
